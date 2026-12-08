@@ -10,6 +10,8 @@ ever shown as a letter.
 """
 from __future__ import annotations
 
+import sys
+import time
 from datetime import date, timedelta
 
 URL = "https://data.cityofnewyork.us/resource/43nn-pn8j.json"
@@ -28,13 +30,26 @@ def since(today: date | None = None) -> str:
     return ((today or date.today()) - timedelta(days=WINDOW_DAYS)).isoformat() + "T00:00:00"
 
 
-def _paged(session, params: dict) -> list[dict]:
+RETRY_WAITS = (10, 30, 60, 120)   # seconds; Socrata answers 503 / 429 when busy
+
+
+def _get(session, params: dict, sleep=time.sleep):
+    """One page, retried while the portal is busy. Anything else fails at once."""
+    for wait in (*RETRY_WAITS, None):
+        r = session.get(URL, timeout=180, params=params)
+        if r.status_code in (429, 500, 502, 503, 504) and wait is not None:
+            print(f"DOHMH answered {r.status_code}; retrying in {wait}s", file=sys.stderr)
+            sleep(wait)
+            continue
+        r.raise_for_status()
+        return r.json()
+
+
+def _paged(session, params: dict, sleep=time.sleep) -> list[dict]:
     """Every row of a grouped query, page by page. A page short of PAGE is the last one."""
     rows, offset = [], 0
     while True:
-        r = session.get(URL, timeout=180, params={**params, "$limit": PAGE, "$offset": offset})
-        r.raise_for_status()
-        page = r.json()
+        page = _get(session, {**params, "$limit": PAGE, "$offset": offset}, sleep)
         if not isinstance(page, list):
             raise RuntimeError(f"DOHMH answered with {type(page).__name__}, not rows: {str(page)[:200]}")
         rows += page

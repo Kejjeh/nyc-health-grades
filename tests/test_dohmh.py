@@ -60,6 +60,8 @@ class Pages:
         page = self.pages[len(self.calls) - 1]
 
         class R:
+            status_code = 200
+
             def raise_for_status(self):
                 pass
 
@@ -73,3 +75,35 @@ def test_paging_reads_until_a_short_page(monkeypatch):
     s = Pages([[1, 2], [3, 4], [5]])
     assert dohmh._paged(s, {"$select": "x"}) == [1, 2, 3, 4, 5]
     assert [c["$offset"] for c in s.calls] == [0, 2, 4]
+
+
+class Busy:
+    """Answers each status in turn, then rows."""
+    def __init__(self, statuses):
+        self.statuses, self.n = list(statuses), 0
+
+    def get(self, url, timeout, params):
+        self.n += 1
+        code = self.statuses.pop(0) if self.statuses else 200
+
+        class R:
+            status_code = code
+
+            def raise_for_status(self):
+                if code >= 400:
+                    raise RuntimeError(code)
+
+            def json(self):
+                return [{"camis": "1"}]
+        return R()
+
+
+def test_a_busy_portal_is_retried_and_a_bad_query_is_not():
+    waits = []
+    assert dohmh._paged(Busy([503, 429]), {}, sleep=waits.append) == [{"camis": "1"}]
+    assert waits == [10, 30]
+    import pytest
+    with pytest.raises(RuntimeError):
+        dohmh._paged(Busy([400]), {}, sleep=waits.append)
+    with pytest.raises(RuntimeError):
+        dohmh._paged(Busy([503] * 5), {}, sleep=lambda s: None)

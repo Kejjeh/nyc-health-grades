@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 import requests
@@ -22,6 +23,8 @@ def main(argv=None) -> int:
 
     session = requests.Session()
     session.headers["User-Agent"] = "nyc-health-grades (github.com/Kejjeh/nyc-health-grades)"
+    if os.environ.get("SOCRATA_APP_TOKEN"):  # optional: a free NYC Open Data app token raises the rate limit
+        session.headers["X-App-Token"] = os.environ["SOCRATA_APP_TOKEN"]
     who, inspections = dohmh.fetch(session)
     records = dohmh.summarize(who, inspections)
     if len(records) < dohmh.MIN_RESTAURANTS:

@@ -12,7 +12,7 @@ refreshed weekly by GitHub Actions.** Read `HANDOFF.md` for what's next; decisio
 
 ```bash
 pip install -r requirements.txt               # requests, pytest
-python -m pytest tests -q                     # <1s, offline. Expect: 27 passed (JS tests skip without node)
+python -m pytest tests -q                     # <1s, offline. Expect: 28 passed (JS tests skip without node)
 python -m grades build                        # NETWORK, free: DOHMH + the family's Pages files -> docs/
 python -m grades build --allow-shrink         # only after checking why >20% fewer places have a grade
 python -m http.server 8790 --directory docs   # view the site; file:// does NOT work (fetch)
@@ -47,7 +47,7 @@ The cloud sandbox can't reach data.cityofnewyork.us or kejjeh.github.io: run the
 
 ## Before you finish any task
 
-1. `python -m pytest tests -q` -> `27 passed` (more if you added tests).
+1. `python -m pytest tests -q` -> `28 passed` (more if you added tests).
 2. If matching or output changed: run the Refresh grades workflow and read `matched` / `matched_by` /
    `unmatched_why` in its summary against the last run.
 3. `git diff --stat` -> only files you meant to change.
