@@ -63,9 +63,25 @@ def test_disagreeing_sources_and_two_place_ids_on_one_record_are_left_out():
                    cand("D", "Le Bernardin", lat=40.76142, lng=-73.98176, site="roster")],
     }
     found, report = match.match_all(srcs, RECS)
-    assert set(found) == {"A"} and found["A"]["sites"] == ["eats", "roster"]
+    assert set(found) == {"A", "C", "D"} and found["A"]["sites"] == ["eats", "roster"]
     assert report["sources_disagree"] == ["B"]
-    assert report["one_record_two_place_ids"] == {"6": ["C", "D"]}
+    assert report["one_record_two_place_ids"] == {}  # C and D are both named like the permit: a duplicate listing
+
+
+def test_a_differently_named_neighbour_on_a_shared_permit_is_dropped():
+    recs = [rec("9", "JEAN-GEORGES", zip_="10023", building="1", phone="2122993900")]
+    srcs = {"eats": [cand("J", "Jean-Georges", phone="212-299-3900", zip="10023", address="1 Central Park W"),
+                     cand("N", "Nougatine by Jean-Georges", phone="212-299-3900", zip="10023", address="1 Central Park W"),
+                     cand("V", "Verona Pizza", phone="212-299-3900", zip="10023", address="1 Central Park W")]}
+    found, report = match.match_all(srcs, recs)
+    assert set(found) == {"J", "N"}
+    assert report["one_record_two_place_ids"] == {"9": {"kept": ["J", "N"], "dropped": ["V"]}}
+
+
+def test_a_chains_central_phone_never_crosses_a_zip():
+    recs = [rec("10", "THE GREY DOG", zip_="10011", building="242", phone="2129661060")]
+    got, _ = match.Index(recs).match(cand("p", "The Grey Dog - Flatiron", phone="2129661060", zip="10010", address="90 University Pl"))
+    assert got is None
 
 
 def test_each_sites_payload_reads_into_one_shape():

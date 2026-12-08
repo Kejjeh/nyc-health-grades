@@ -67,7 +67,8 @@ if (typeof document !== "undefined") {
 
   function render() {
     const pool = state.place ? state.rows.filter((r) => r.place_id === state.place) : state.rows;
-    const hits = pool.filter((r) => matches(r, state.f));
+    // A followed link shows that restaurant whatever the filters say.
+    const hits = state.place ? pool : pool.filter((r) => matches(r, state.f));
     $("count").textContent = `${hits.length.toLocaleString()} of ${state.rows.length.toLocaleString()} restaurants`;
     if (state.place) {
       const all = el("a", "", "Show every restaurant");

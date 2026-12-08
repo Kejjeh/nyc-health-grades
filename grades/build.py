@@ -7,11 +7,29 @@ docs/data/places.json this site's own rows, one per matched place_id.
 """
 from __future__ import annotations
 
+import json
+import os
 from collections import Counter
 from datetime import datetime, timezone
 
 from . import dohmh, paths
 from .jsonio import read_json, write_json
+
+
+def write_rows(path, data: dict, rows_key: str) -> None:
+    """Compact JSON, one member of `rows_key` per line: small to load, readable in a diff."""
+    def dump(v):
+        return json.dumps(v, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    rows_ = data[rows_key]
+    head = ",\n".join(f"{dump(k)}:{dump(v)}" for k, v in sorted(data.items()) if k != rows_key)
+    if isinstance(rows_, dict):
+        body = "{\n" + ",\n".join(f"{dump(k)}:{dump(v)}" for k, v in sorted(rows_.items())) + "\n}"
+    else:
+        body = "[\n" + ",\n".join(dump(r) for r in rows_) + "\n]"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text("{" + head + ",\n" + dump(rows_key) + ":" + body + "}\n", encoding="utf-8")
+    os.replace(tmp, path)
 
 SITE = {"name": "NYC health grades", "url": "https://kejjeh.github.io/nyc-health-grades/#place={place_id}"}
 MAX_SHRINK = 0.20
@@ -63,8 +81,8 @@ def write(found: dict[str, dict], report: dict, *, allow_shrink: bool = False, n
         "pending": sum(r["pending"] for r in rs), "closed_by_dohmh": sum(bool(r["closed_on"]) for r in rs),
         "by_site": dict(sorted(Counter(s for r in rs for s in r["sites"]).items())),
     }
-    write_json(paths.GRADES, idx, compact_rows=False)
-    write_json(paths.PLACES, {"meta": meta, "places": rs})
+    write_rows(paths.GRADES, idx, "places")
+    write_rows(paths.PLACES, {"meta": meta, "places": rs}, "places")
     write_json(paths.REPORT, {**report, "generated_at": generated_at})
     return {**meta, "match": {k: v for k, v in report.items() if k not in ("sources_disagree", "one_record_two_place_ids")},
             "sources_disagree": len(report["sources_disagree"]), "one_record_two_place_ids": len(report["one_record_two_place_ids"])}
