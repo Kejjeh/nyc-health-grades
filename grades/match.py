@@ -55,6 +55,8 @@ class Index:
         same_phone = sorted(self.by_phone.get(digits or "", []),
                             key=lambda s: (s["zip"] != zip_code, _bldg(s) != bldg, -name_similarity(name, s["name"])))
         for s in same_phone:
+            if zip_code and s["zip"] and s["zip"] != zip_code:
+                continue  # a chain's central number: the branch in another ZIP is another restaurant
             if name_similarity(name, s["name"]) >= 0.5 or (bldg and _bldg(s) == bldg and s["zip"] == zip_code):
                 return s, "phone"
         if zip_code:
@@ -90,17 +92,19 @@ def match_all(sources: dict[str, list[dict]], records: list[dict]) -> tuple[dict
     """place_id -> {record, how, sites}, and a report of what did not match and why.
 
     Each place_id is matched from every source that lists it. Sources that disagree on
-    the record leave it unmatched. Two place_ids on one record are both left out: one of
-    them is a wrong Google match somewhere, and a grade must not travel to the wrong place.
+    the record leave it unmatched. When two place_ids land on one record, only those named
+    like the record keep it: a grade must not travel to a neighbour.
     """
     idx = Index(records)
     found: dict[str, dict] = {}
     sites: dict[str, list[str]] = defaultdict(list)
+    names: dict[str, str | None] = {}
     misses: dict[str, str] = {}
     conflicts: list[str] = []
     for key, rows in sources.items():
         for c in rows:
             pid = c["place_id"]
+            names.setdefault(pid, c.get("name"))
             if key not in sites[pid]:
                 sites[pid].append(key)
             rec, how = idx.match(c)
@@ -119,19 +123,27 @@ def match_all(sources: dict[str, list[dict]], records: list[dict]) -> tuple[dict
         on_camis[v["record"]["camis"]].append(pid)
     shared = {camis: pids for camis, pids in on_camis.items() if len(pids) > 1}
     for pids in shared.values():
+        # One permit can cover two Google listings (a duplicate listing; a bar and dining room on one
+        # kitchen permit). Only a listing named like the permit keeps it; a differently named
+        # neighbour that came in on a shared phone or building is dropped.
         for pid in pids:
-            found.pop(pid)
+            if name_similarity(names[pid], found[pid]["record"]["name"]) < SIMILARITY_THRESHOLD:
+                found.pop(pid)
+    shared = {c: p for c, p in shared.items() if any(x not in found for x in p)}
     for pid, v in found.items():
         v["sites"] = sites[pid]
+    dropped_shared = {p for ps in shared.values() for p in ps if p not in found}
     unmatched = {p: why for p, why in misses.items() if p not in found and p not in conflicts
-                 and not any(p in ps for ps in shared.values())}
+                 and p not in dropped_shared}
     counts: dict[str, int] = defaultdict(int)
     for v in found.values():
         counts[v["how"]] += 1
     report = {
         "place_ids": len(sites), "matched": len(found), "matched_by": dict(sorted(counts.items())),
         "unmatched": len(unmatched), "sources_disagree": sorted(conflicts),
-        "one_record_two_place_ids": {c: sorted(p) for c, p in sorted(shared.items())},
+        "one_record_two_place_ids": {c: {"kept": sorted(x for x in p if x in found),
+                                         "dropped": sorted(x for x in p if x not in found)}
+                                     for c, p in sorted(shared.items())},
     }
     why: dict[str, int] = defaultdict(int)
     for w in unmatched.values():

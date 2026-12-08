@@ -28,3 +28,13 @@ def test_publishing_far_fewer_grades_is_refused(tmp_path, monkeypatch):
         build.write(found(70), report)
     build.write(found(70), report, allow_shrink=True)
     build.write(found(60), report)  # 70 -> 60 is under 20%
+
+
+def test_published_files_are_compact_valid_json_one_place_per_line(tmp_path, monkeypatch):
+    import json
+    for name in ("GRADES", "PLACES", "REPORT"):
+        monkeypatch.setattr(paths, name, tmp_path / f"{name}.json")
+    build.write(found(3), {"sources_disagree": [], "one_record_two_place_ids": {}})
+    text = (tmp_path / "GRADES.json").read_text()
+    assert len(json.loads(text)["places"]) == 3 and text.count("\n") >= 4 and ": " not in text
+    assert len(json.loads((tmp_path / "PLACES.json").read_text())["places"]) == 3

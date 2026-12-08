@@ -12,7 +12,7 @@ refreshed weekly by GitHub Actions.** Read `HANDOFF.md` for what's next; decisio
 
 ```bash
 pip install -r requirements.txt               # requests, pytest
-python -m pytest tests -q                     # <1s, offline. Expect: 28 passed (JS tests skip without node)
+python -m pytest tests -q                     # <1s, offline. Expect: 31 passed (JS tests skip without node)
 python -m grades build                        # NETWORK, free: DOHMH + the family's Pages files -> docs/
 python -m grades build --allow-shrink         # only after checking why >20% fewer places have a grade
 python -m http.server 8790 --directory docs   # view the site; file:// does NOT work (fetch)
@@ -36,8 +36,8 @@ The cloud sandbox can't reach data.cityofnewyork.us or kejjeh.github.io: run the
 ## Conventions and gotchas
 
 - **Never hand-edit** `docs/grades.json`, `docs/data/places.json`, `data/match_report.json`.
-- **A miss is reported, never guessed** (ADR 0001). Two place_ids on one camis, or two sources
-  disagreeing, leave the place out. Don't loosen a rule to raise the match count without the owner.
+- **A miss is reported, never guessed** (ADR 0001). Two sources disagreeing leave the place out;
+  of two place_ids on one camis, only those named like the permit keep it (a phone match also needs the same ZIP). Don't loosen a rule to raise the match count without the owner.
 - **Only A, B, C are letters.** N is "not yet graded"; Z and P are "pending". A closure on the latest
   inspection outranks the letter. Null means unknown.
 - `docs/grades.json` is loaded by every page of every family site: keep each entry to `{label, grade}`.
@@ -47,7 +47,7 @@ The cloud sandbox can't reach data.cityofnewyork.us or kejjeh.github.io: run the
 
 ## Before you finish any task
 
-1. `python -m pytest tests -q` -> `28 passed` (more if you added tests).
+1. `python -m pytest tests -q` -> `31 passed` (more if you added tests).
 2. If matching or output changed: run the Refresh grades workflow and read `matched` / `matched_by` /
    `unmatched_why` in its summary against the last run.
 3. `git diff --stat` -> only files you meant to change.

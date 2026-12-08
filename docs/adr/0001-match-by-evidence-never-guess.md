@@ -11,11 +11,13 @@ would print a C, or a closure, on a restaurant that has neither.
 ## Decision
 
 - Candidates come from the family's published Pages files (no checkouts, no Google calls).
-- Rules in order: same phone with a similar name (most similar first when a switchboard is shared);
+- Rules in order: same phone (and ZIP, when both are known) with a similar name (most similar first when a switchboard is shared);
   similar name (>= 0.80) at the same building in the ZIP; the only similar name in a ZIP when no
   building is known; the only similar name within 75 m; for name-and-borough-only rows, the only
   near-exact (>= 0.95) name of 6+ letters in the borough.
-- Sources disagreeing on a place, or two place_ids landing on one camis, leave the place out.
+- Sources disagreeing on a place leave it out. One permit can cover two Google listings (Jean-Georges and
+  Nougatine; a duplicate listing), so when two place_ids land on one camis only those named like the permit
+  (>= 0.80) keep it; a differently named neighbour that came in on a shared phone or building is dropped.
 - `docs/grades.json` is `{site, places: {place_id: {label, grade}}}`, the shape nyc-deals ADR 0003's
   amendment lets `family.js` merge in as site key `grade`.
 
