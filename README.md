@@ -6,7 +6,8 @@ sites, keyed by Google `place_id`, at **https://kejjeh.github.io/nyc-health-grad
 - **Data:** [DOHMH restaurant inspection results](https://data.cityofnewyork.us/Health/DOHMH-New-York-City-Restaurant-Inspection-Results/43nn-pn8j),
   NYC Open Data. Free, no key. No Google call anywhere in this repo.
 - **Which restaurants:** every place_id published by NYC Eats, the award roster (nyc-restaurants),
-  NYC Deals and the NYC Omakase and Italian lists, read from their GitHub Pages files.
+  NYC Deals (set menus and happy hours) and the omakase repo's NYC cuisine lists (omakase, Italian, pizza,
+  ramen, bagels, dim sum), read from their GitHub Pages files.
 - **Matching:** phone, then name and building in the ZIP, then name within 75 m, then a near-exact
   name unique in its borough. Anything ambiguous is left out and counted in `data/match_report.json`.
 - **Published:**
