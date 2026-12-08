@@ -5,6 +5,9 @@ name: Refresh grades
 on:
   schedule:
     - cron: '17 11 * * 2'   # Tuesdays, 6:17 AM New York (winter)
+  push:                       # a change to the build rebuilds at once
+    branches: [main]
+    paths: ['grades/**', '.github/workflows/refresh.yml']
   workflow_dispatch:
     inputs:
       allow_shrink:
