@@ -19,9 +19,14 @@ SOURCES = {
     "deal": "/nyc-deals/data.json",
     "omakase": "/omakase/omakase/data.json",
     "italian": "/omakase/italian/data.json",
+    "pizza": "/omakase/pizza/data.json",
+    "ramen": "/omakase/ramen/data.json",
+    "bagels": "/omakase/bagels/data.json",
+    "dimsum": "/omakase/dimsum/data.json",
 }
 # A source that answers with fewer rows than this is broken, not small. 0 for the Deals, which can be empty.
-MIN_ROWS = {"eats": 5000, "roster": 1000, "deal": 0, "omakase": 50, "italian": 50}
+MIN_ROWS = {"eats": 5000, "roster": 1000, "deal": 0, "omakase": 50, "italian": 50,
+            "pizza": 300, "ramen": 40, "bagels": 15, "dimsum": 30}
 
 _BOROUGH = {"the bronx": "Bronx", "bronx": "Bronx", "manhattan": "Manhattan", "brooklyn": "Brooklyn",
             "queens": "Queens", "staten island": "Staten Island"}
@@ -38,8 +43,8 @@ def _rows(key: str, data) -> list[dict]:
     if key == "roster":
         return data["venues"]
     if key == "deal":
-        return data["deals"]
-    return data  # omakase / italian: a list
+        return data["deals"] + data.get("happy_hours", [])
+    return data  # the omakase repo's cuisine lists: a list
 
 
 def candidates(key: str, data) -> list[dict]:

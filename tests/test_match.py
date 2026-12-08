@@ -88,11 +88,12 @@ def test_each_sites_payload_reads_into_one_shape():
     eats = {"restaurants": [{"id": "E1", "name": "N", "phone": "1", "address": "7 Carmine St, New York, NY 10014, USA",
                              "zip": "10014", "borough": "Manhattan", "lat": 1, "lng": 2}, {"id": None, "name": "x"}]}
     roster = {"venues": [{"place_id": "R1", "name": "N", "address": "155 W. 51st St., New York, NY 10019", "borough": "The Bronx"}]}
-    deals = {"deals": [{"place_id": "D1", "restaurant": "N", "address": "1 A St, New York, NY 10001"}]}
+    deals = {"deals": [{"place_id": "D1", "restaurant": "N", "address": "1 A St, New York, NY 10001"}],
+             "happy_hours": [{"place_id": "H1", "restaurant": "N", "address": "2 B St, New York, NY 10001"}]}
     omakase = [{"place_id": "O1", "name": "N", "borough": "Brooklyn"}, {"place_id": None, "name": "y"}]
     assert [c["place_id"] for c in sources.candidates("eats", eats)] == ["E1"]
     r = sources.candidates("roster", roster)[0]
     assert (r["zip"], r["borough"]) == ("10019", "Bronx")
-    assert sources.candidates("deal", deals)[0]["name"] == "N"
+    assert [c["place_id"] for c in sources.candidates("deal", deals)] == ["D1", "H1"]
     o = sources.candidates("omakase", omakase)
     assert len(o) == 1 and o[0]["zip"] is None and o[0]["borough"] == "Brooklyn"
