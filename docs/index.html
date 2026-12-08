@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>NYC health grades</title>
+<link rel="stylesheet" href="styles.css?v=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23005a9c'/%3E%3Ctext x='8' y='12.5' font-family='sans-serif' font-size='11' font-weight='bold' fill='%23fff' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+  <h1>NYC health grades</h1>
+  <p class="lede">The city's latest restaurant inspection grade for every restaurant on the owner's other sites:
+    <a href="https://kejjeh.github.io/nyc-eats/">NYC Eats</a>,
+    the <a href="https://kejjeh.github.io/nyc-restaurants/">award roster</a>,
+    the <a href="https://kejjeh.github.io/omakase/">cuisine rankings</a> and
+    <a href="https://kejjeh.github.io/nyc-deals/">NYC Deals</a>.</p>
+  <p id="updated" class="meta"></p>
+</header>
+<main>
+  <form id="filters" class="filters" role="search">
+    <label>Search <input id="q" type="search" placeholder="Restaurant or neighborhood street" autocomplete="off"></label>
+    <label>Grade
+      <select id="grade">
+        <option value="any">Any</option>
+        <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+        <option value="pending">Grade pending</option>
+        <option value="closed">Closed by the Health Dept</option>
+        <option value="none">No grade yet</option>
+      </select>
+    </label>
+    <label>Borough <select id="borough"><option value="any">Any</option></select></label>
+  </form>
+  <p id="count" class="count" aria-live="polite"></p>
+  <ul id="list" class="list"></ul>
+  <p><button id="more" type="button" hidden>Show more</button></p>
+  <p id="empty" class="empty" hidden>Loading…</p>
+  <section class="about">
+    <h2>How to read a grade</h2>
+    <p>Health inspectors score violations: lower is better. 0–13 points is an A, 14–27 a B, 28 or more a C.
+      A restaurant that does not earn an A on its first inspection is re-inspected, and may post "Grade Pending"
+      until then. The letter here is the one on its most recent graded inspection; the score is from its latest
+      inspection, graded or not.</p>
+    <p>Data: <a href="https://data.cityofnewyork.us/Health/DOHMH-New-York-City-Restaurant-Inspection-Results/43nn-pn8j">DOHMH
+      restaurant inspection results</a>, NYC Open Data, refreshed weekly. Each restaurant is matched to its inspection
+      record by phone, name and address; a restaurant with no confident match is left out rather than guessed.</p>
+  </section>
+</main>
+<script src="family.js?v=1"></script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

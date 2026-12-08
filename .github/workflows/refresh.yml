@@ -1,0 +1,49 @@
+name: Refresh grades
+
+# Weekly: the city's inspection data and the family's published places -> docs/.
+# Free: NYC Open Data and GitHub Pages only. No Google call, no key.
+on:
+  schedule:
+    - cron: '17 11 * * 2'   # Tuesdays, 6:17 AM New York (winter)
+  workflow_dispatch:
+    inputs:
+      allow_shrink:
+        description: 'Publish even if far fewer places have a grade than last time'
+        type: boolean
+        default: false
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest tests -q
+      - name: Build
+        run: python -m grades build ${{ inputs.allow_shrink && '--allow-shrink' || '' }} | tee build.log
+      - name: Summary
+        run: |
+          echo '### Health grades refresh' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat build.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898333+github-actions[bot]@users.noreply.github.com'
+          git add docs/grades.json docs/data/places.json data/match_report.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git commit -m "Refresh health grades ($(date -u +%F))"
+          git push
