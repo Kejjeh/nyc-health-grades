@@ -1,12 +1,11 @@
 {
- "generated_at": "2026-12-08T22:30:45+00:00",
- "matched": 8120,
+ "generated_at": "2026-12-16T05:05:55+00:00",
+ "matched": 8128,
  "matched_by": {
   "name in zip": 81,
-  "name within 75 m": 228,
-  "name+building": 2739,
-  "phone": 5057,
-  "unique name in borough": 15
+  "name within 75 m": 247,
+  "name+building": 2745,
+  "phone": 5055
  },
  "one_record_two_place_ids": {
   "41327743": {
@@ -63,14 +62,6 @@
    ],
    "kept": [
     "ChIJtZvORZ1ZwokR_XW52ncBPYg"
-   ]
-  },
-  "50001328": {
-   "dropped": [
-    "ChIJKeaxgWRZwokRuLwlf0rN7Zg"
-   ],
-   "kept": [
-    "ChIJXW6IXYxZwokR-i9saEWMIBY"
    ]
   },
   "50001643": {
@@ -302,9 +293,9 @@
   "ChIJ6UzR7c9ZwokRRO7pi5eXZIM",
   "ChIJG3s3FOtZwokR_4_2VL14m0Q"
  ],
- "unmatched": 1799,
+ "unmatched": 1792,
  "unmatched_why": {
-  "no inspection record with a similar name nearby": 1740,
-  "several similar names": 59
+  "no inspection record with a similar name nearby": 1739,
+  "several similar names": 53
  }
 }
