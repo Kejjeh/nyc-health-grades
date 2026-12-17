@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "repository": "Kejjeh/nyc-health-grades",
+  "repositoryId": 1487877576,
+  "visibility": "public",
+  "defaultBranch": "main",
+  "mode": "manual",
+  "writeEnabled": false,
+  "releaseEnabled": false,
+  "maxCorrectionRounds": 2
+}
