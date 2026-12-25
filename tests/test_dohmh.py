@@ -4,6 +4,8 @@ The bugs these prevent: showing an N or Z as if it were a posted letter; showing
 letter as current when the latest inspection closed the restaurant; a missing coordinate
 (written as 0 by the city) placing a restaurant in the Atlantic.
 """
+from itertools import permutations
+
 from grades import dohmh
 
 WHO = [{"camis": "1", "dba": "JOE'S PIZZA ", "boro": "Manhattan", "building": "7", "street": "CARMINE STREET",
@@ -55,6 +57,34 @@ def test_a_closure_on_the_latest_inspection_outranks_the_letter():
     assert reopened["closed_on"] is None and reopened["outcome"] == "reopened" and dohmh.label(reopened) == "Health grade A"
 
 
+def test_the_order_the_city_sends_rows_in_does_not_change_the_record():
+    """December 2026: 103 inspection types changed between two refreshes half an hour apart with no new
+    visit behind them, because Socrata returns tied rows in any order and the last one won."""
+    day = "2026-10-01"
+    rows = [insp(day, score="13"),
+            insp(day, score=None, kind="Administrative Miscellaneous / Initial Inspection",
+                 action="No violations were recorded at the time of this inspection."),
+            insp(day, score=None, kind="Trans Fat / Initial Inspection")]
+    records = [dohmh.summarize(WHO, list(r))["1"] for r in permutations(rows)]
+    assert all(r == records[0] for r in records)
+    # The type is the visit the shown score came from.
+    assert (records[0]["inspection_type"], records[0]["score"]) == ("Cycle Inspection / Initial Inspection", 13)
+    assert records[0]["outcome"] == "violations"
+
+
+def test_an_unscored_day_still_names_the_food_inspection():
+    rows = [insp("2026-10-01", score=None, kind=k) for k in
+            ("Trans Fat / Initial Inspection", "Pre-permit (Operational) / Initial Inspection",
+             "Administrative Miscellaneous / Initial Inspection")]
+    for r in permutations(rows):
+        assert dohmh.summarize(WHO, list(r))["1"]["inspection_type"] == "Pre-permit (Operational) / Initial Inspection"
+
+
+def test_two_letters_with_one_grade_date_give_the_later_visit():
+    rows = [insp("2026-09-01", "A", "2026-10-01"), insp("2026-10-01", "B", "2026-10-01")]
+    assert {dohmh.summarize(WHO, list(r))["1"]["grade"] for r in permutations(rows)} == {"B"}
+
+
 def test_identity_is_cleaned_and_unknowns_stay_null():
     rec = dohmh.summarize(WHO, [insp("2026-10-01", score=None)])["1"]
     assert rec["name"] == "JOE'S PIZZA" and rec["lat"] is None and rec["lng"] == -73.0
@@ -90,6 +120,16 @@ def test_paging_reads_until_a_short_page(monkeypatch):
     s = Pages([[1, 2], [3, 4], [5]])
     assert dohmh._paged(s, {"$select": "x"}) == [1, 2, 3, 4, 5]
     assert [c["$offset"] for c in s.calls] == [0, 2, 4]
+
+
+def test_every_page_is_cut_from_one_fixed_order():
+    """Ordered by restaurant and date only, two visits on one day could swap places between page
+    requests: one is then dropped at the boundary and the other read twice."""
+    s = Pages([[], []])
+    dohmh.fetch(s)
+    assert len(s.calls) == 2
+    for call in s.calls:
+        assert set(call["$group"].split(",")) <= set(call["$order"].split(","))
 
 
 class Busy:
