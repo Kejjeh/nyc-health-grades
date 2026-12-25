@@ -59,12 +59,16 @@ def _paged(session, params: dict, sleep=time.sleep) -> list[dict]:
 
 
 def fetch(session, today: date | None = None) -> tuple[list[dict], list[dict]]:
-    """(identity rows, inspection rows) for every restaurant inspected in the window."""
+    """(identity rows, inspection rows) for every restaurant inspected in the window.
+
+    Each query is ordered by every column it groups by. Socrata puts tied rows in any order, and a
+    different one per request, so a tie on a page boundary could drop a row or return it twice.
+    """
     where = f"inspection_date > '{since(today)}'"
     who = _paged(session, {"$select": _WHO + ",max(inspection_date) as last_inspected",
-                           "$where": where, "$group": _WHO, "$order": "camis"})
+                           "$where": where, "$group": _WHO, "$order": _WHO})
     inspections = _paged(session, {"$select": _INSPECTION, "$where": where, "$group": _INSPECTION,
-                                   "$order": "camis,inspection_date"})
+                                   "$order": _INSPECTION})
     return who, inspections
 
 
@@ -100,6 +104,25 @@ def outcome(action: str | None) -> str | None:
     return None
 
 
+# Two kinds of visit on one day (a cycle inspection and an administrative one) are two rows, and a
+# restaurant whose address is spelled two ways is two identity rows. These keys choose between them
+# by what the rows say, so the same city data always gives the same record.
+_OUTCOMES = ("closed", "re-closed", "reopened", "violations", "no violations")
+_FOOD_VISITS = ("Cycle Inspection", "Pre-permit", "Inter-Agency")
+
+
+def _identity_key(rec: dict) -> tuple:
+    """Latest seen, then the fullest record, then the longest spelling ("AVENUE" over "AVE")."""
+    return (rec["seen"], sum(v not in (None, "") for v in rec.values()),
+            len(rec["building"]) + len(rec["street"]), [str(v) for v in rec.values()])
+
+
+def _type_key(row: dict) -> tuple:
+    """The visit the shown score came from, then a food inspection over a side visit."""
+    score, kind = _score(row.get("score")), row.get("inspection_type") or ""
+    return (-1 if score is None else score, kind.startswith(_FOOD_VISITS), kind)
+
+
 def summarize(who: list[dict], inspections: list[dict]) -> dict[str, dict]:
     """camis -> one record: who it is, its latest inspection, and its posted grade.
 
@@ -123,7 +146,7 @@ def summarize(who: list[dict], inspections: list[dict]) -> dict[str, dict]:
             "seen": (r.get("last_inspected") or "")[:10],
         }
         old = ident.get(camis)
-        if old is None or rec["seen"] > old["seen"]:
+        if old is None or _identity_key(rec) > _identity_key(old):
             ident[camis] = rec
 
     by_camis: dict[str, list[dict]] = {}
@@ -139,7 +162,7 @@ def summarize(who: list[dict], inspections: list[dict]) -> dict[str, dict]:
         last_day = rows[-1]["inspection_date"][:10]
         latest = [r for r in rows if r["inspection_date"][:10] == last_day]
         graded = [r for r in rows if r.get("grade") in LETTERS and r.get("grade_date")]
-        best = max(graded, key=lambda r: r["grade_date"]) if graded else None
+        best = max(graded, key=lambda r: (r["grade_date"], r["inspection_date"], r["grade"])) if graded else None
         marked = [r for r in rows if r.get("grade") in LETTERS + PENDING]
         marked_day = marked[-1]["inspection_date"][:10] if marked else None
         closing = [outcome(r.get("action")) for r in latest]
@@ -147,8 +170,8 @@ def summarize(who: list[dict], inspections: list[dict]) -> dict[str, dict]:
         rec.pop("seen")
         rec.update({
             "last_inspected": last_day,
-            "inspection_type": latest[-1].get("inspection_type") or None,
-            "outcome": next((o for o in closing if o in ("closed", "re-closed")), closing[-1]),
+            "inspection_type": max(latest, key=_type_key).get("inspection_type") or None,
+            "outcome": next((o for o in _OUTCOMES if o in closing), None),
             "score": max((s for s in (_score(r.get("score")) for r in latest) if s is not None), default=None),
             "grade": best["grade"] if best else None,
             "grade_date": best["grade_date"][:10] if best else None,
