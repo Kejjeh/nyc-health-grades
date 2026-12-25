@@ -30,6 +30,21 @@ def test_n_and_z_are_never_a_letter():
     assert dohmh.label(rec) == "Health grade pending"
 
 
+def test_a_later_visit_with_no_grade_does_not_end_a_pending_grade():
+    """Temple Court, African Pride and Ledo Pizza (December 2026): the city withdrew a C, but a later
+    compliance or administrative visit, which never carries a grade, hid that the grade was pending."""
+    kind = "Administrative Miscellaneous / Initial Inspection"
+    waiting = [insp("2026-07-01", "Z", "2026-07-01", score="30"), insp("2026-09-10", score=None, kind=kind)]
+    rec = dohmh.summarize(WHO, waiting)["1"]
+    assert (rec["grade"], rec["pending"], rec["last_inspected"]) == (None, True, "2026-09-10")
+    assert dohmh.label(rec) == "Health grade pending"
+    older_letter = dohmh.summarize(WHO, [insp("2024-11-21", "A", "2024-11-21"), *waiting])["1"]
+    assert (older_letter["grade"], older_letter["pending"]) == ("A", True)
+    # A letter given after the Z does end it, whatever visits follow.
+    decided = dohmh.summarize(WHO, [waiting[0], insp("2026-08-15", "B", "2026-08-15"), waiting[1]])["1"]
+    assert (decided["grade"], decided["pending"]) == ("B", False)
+
+
 def test_a_closure_on_the_latest_inspection_outranks_the_letter():
     rows = [insp("2025-01-01", "A", "2025-01-01"),
             insp("2026-11-02", action="Establishment Closed by DOHMH. Violations were cited in the following area(s) and those requiring immediate action were addressed.")]
