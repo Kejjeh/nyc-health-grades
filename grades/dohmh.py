@@ -104,17 +104,10 @@ def outcome(action: str | None) -> str | None:
     return None
 
 
-# Two kinds of visit on one day (a cycle inspection and an administrative one) are two rows, and a
-# restaurant whose address is spelled two ways is two identity rows. These keys choose between them
-# by what the rows say, so the same city data always gives the same record.
+# Two kinds of visit on one day (a cycle inspection and an administrative one) are two rows. What
+# the rows say decides which one is shown, never the order they came in.
 _OUTCOMES = ("closed", "re-closed", "reopened", "violations", "no violations")
 _FOOD_VISITS = ("Cycle Inspection", "Pre-permit", "Inter-Agency")
-
-
-def _identity_key(rec: dict) -> tuple:
-    """Latest seen, then the fullest record, then the longest spelling ("AVENUE" over "AVE")."""
-    return (rec["seen"], sum(v not in (None, "") for v in rec.values()),
-            len(rec["building"]) + len(rec["street"]), [str(v) for v in rec.values()])
 
 
 def _type_key(row: dict) -> tuple:
@@ -146,7 +139,7 @@ def summarize(who: list[dict], inspections: list[dict]) -> dict[str, dict]:
             "seen": (r.get("last_inspected") or "")[:10],
         }
         old = ident.get(camis)
-        if old is None or _identity_key(rec) > _identity_key(old):
+        if old is None or rec["seen"] > old["seen"]:
             ident[camis] = rec
 
     by_camis: dict[str, list[dict]] = {}

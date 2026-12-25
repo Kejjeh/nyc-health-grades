@@ -36,6 +36,20 @@ def test_phone_with_a_similar_name_wins_and_a_switchboard_needs_the_name():
     assert (got["camis"], how) == ("3", "phone")
 
 
+def test_of_two_permits_that_fit_a_phone_equally_the_one_inspected_last_wins():
+    """Ammazzacaffe and Shashlik House (December 2026) showed the grade of a permit last inspected in early 2025,
+    while NYC Eats, which reads a shorter window, had a 2026 grade for the same phone and address."""
+    old = dict(rec("20", "AMMAZZACAFFE", zip_="11211", building="702", phone="9292502875"), last_inspected="2025-02-06")
+    new = dict(old, camis="21", last_inspected="2026-09-03")
+    place = cand("p", "Ammazzacaffe", phone="(929) 250-2875", zip="11211", address="702 Grand St")
+    for records in ([old, new], [new, old]):
+        got, how = match.Index(records).match(place)
+        assert (got["camis"], how) == ("21", "phone")
+    # A closer name still decides first: the newer permit may be the bar next door.
+    bar = dict(new, name="AMMAZZABAR")
+    assert match.Index([bar, old]).match(place)[0]["camis"] == "20"
+
+
 def test_a_chain_matches_only_at_its_own_building():
     assert IDX.match(cand("p", "Shake Shack", zip="10010", address="200 Park Ave S"))[0]["camis"] == "5"
     got, why = IDX.match(cand("p", "Shake Shack", zip="10010", address="50 Other St"))

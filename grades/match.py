@@ -37,7 +37,9 @@ class Index:
         self.by_zip: dict[str, list[dict]] = defaultdict(list)
         self.by_borough: dict[str, list[dict]] = defaultdict(list)
         self.by_tile: dict[tuple, list[dict]] = defaultdict(list)
-        for s in records:
+        # Newest first: a new owner or a renewal gets a new permit, and the old one stays in the data for up
+        # to three years. Where a rule ranks two permits equally, the one inspected last is the current one.
+        for s in sorted(records, key=lambda r: r.get("last_inspected") or "", reverse=True):
             if phone_digits(s.get("phone")):
                 self.by_phone[phone_digits(s["phone"])].append(s)
             if s.get("zip"):

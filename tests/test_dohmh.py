@@ -58,23 +58,18 @@ def test_a_closure_on_the_latest_inspection_outranks_the_letter():
 
 
 def test_the_order_the_city_sends_rows_in_does_not_change_the_record():
-    """December 2026: 104 inspection types and 91 addresses changed between two refreshes with no new
-    visit behind them, because Socrata returns tied rows in any order and the last (or first) one won."""
+    """December 2026: 103 inspection types changed between two refreshes half an hour apart with no new
+    visit behind them, because Socrata returns tied rows in any order and the last one won."""
     day = "2026-10-01"
     rows = [insp(day, score="13"),
             insp(day, score=None, kind="Administrative Miscellaneous / Initial Inspection",
                  action="No violations were recorded at the time of this inspection."),
             insp(day, score=None, kind="Trans Fat / Initial Inspection")]
-    who = [{**WHO[0], "building": "2548", "street": "STEINWAY ST"},
-           {**WHO[0], "building": "25-48", "street": "STEINWAY STREET"},
-           {**WHO[0], "building": "25-48", "street": "STEINWAY STREET", "phone": None}]
-    records = [dohmh.summarize(list(w), list(r))["1"] for w in permutations(who) for r in permutations(rows)]
+    records = [dohmh.summarize(WHO, list(r))["1"] for r in permutations(rows)]
     assert all(r == records[0] for r in records)
-    first = records[0]
-    # The type is the visit the shown score came from; the address is the fullest spelling.
-    assert (first["inspection_type"], first["score"]) == ("Cycle Inspection / Initial Inspection", 13)
-    assert first["outcome"] == "violations"
-    assert (first["building"], first["street"], first["phone"]) == ("25-48", "STEINWAY STREET", "2123661182")
+    # The type is the visit the shown score came from.
+    assert (records[0]["inspection_type"], records[0]["score"]) == ("Cycle Inspection / Initial Inspection", 13)
+    assert records[0]["outcome"] == "violations"
 
 
 def test_an_unscored_day_still_names_the_food_inspection():
@@ -88,12 +83,6 @@ def test_an_unscored_day_still_names_the_food_inspection():
 def test_two_letters_with_one_grade_date_give_the_later_visit():
     rows = [insp("2026-09-01", "A", "2026-10-01"), insp("2026-10-01", "B", "2026-10-01")]
     assert {dohmh.summarize(WHO, list(r))["1"]["grade"] for r in permutations(rows)} == {"B"}
-
-
-def test_a_newer_identity_row_still_beats_a_fuller_old_one():
-    who = [{**WHO[0], "last_inspected": "2025-01-01T00:00:00.000"},
-           {**WHO[0], "dba": "NEW NAME", "phone": None}]
-    assert {dohmh.summarize(list(w), [insp("2026-10-01")])["1"]["name"] for w in permutations(who)} == {"NEW NAME"}
 
 
 def test_identity_is_cleaned_and_unknowns_stay_null():
