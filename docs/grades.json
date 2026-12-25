@@ -1,5 +1,5 @@
 {"_doc":"place_id -> the city's health inspection grade. Merged into every family site by docs/family.js (site key 'grade'). Built by `python -m grades build` from NYC Open Data 43nn-pn8j. Do not hand-edit.",
-"generated_at":"2026-12-25T04:11:22+00:00",
+"generated_at":"2026-12-25T04:13:37+00:00",
 "site":{"name":"NYC health grades","url":"https://kejjeh.github.io/nyc-health-grades/#place={place_id}"},
 "source":"https://data.cityofnewyork.us/Health/DOHMH-New-York-City-Restaurant-Inspection-Results/43nn-pn8j",
 "places":{
