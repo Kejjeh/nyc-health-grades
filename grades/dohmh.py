@@ -104,7 +104,8 @@ def summarize(who: list[dict], inspections: list[dict]) -> dict[str, dict]:
     """camis -> one record: who it is, its latest inspection, and its posted grade.
 
     `grade` is the letter on the most recent graded inspection (A/B/C only).
-    `pending` is true when the latest inspection's grade is Z or P.
+    `pending` is true when the latest inspection that carries a grade at all has a Z or P. Compliance,
+    reopening and administrative visits often carry none, and do not settle a grade that is pending.
     `closed_on` is the date of the latest inspection when that inspection closed it.
     A restaurant with no inspection rows (inspected only before the window) is left out.
     """
@@ -139,6 +140,8 @@ def summarize(who: list[dict], inspections: list[dict]) -> dict[str, dict]:
         latest = [r for r in rows if r["inspection_date"][:10] == last_day]
         graded = [r for r in rows if r.get("grade") in LETTERS and r.get("grade_date")]
         best = max(graded, key=lambda r: r["grade_date"]) if graded else None
+        marked = [r for r in rows if r.get("grade") in LETTERS + PENDING]
+        marked_day = marked[-1]["inspection_date"][:10] if marked else None
         closing = [outcome(r.get("action")) for r in latest]
         rec = dict(ident[camis])
         rec.pop("seen")
@@ -149,7 +152,7 @@ def summarize(who: list[dict], inspections: list[dict]) -> dict[str, dict]:
             "score": max((s for s in (_score(r.get("score")) for r in latest) if s is not None), default=None),
             "grade": best["grade"] if best else None,
             "grade_date": best["grade_date"][:10] if best else None,
-            "pending": any(r.get("grade") in PENDING for r in latest),
+            "pending": any(r["grade"] in PENDING for r in marked if r["inspection_date"][:10] == marked_day),
             "closed_on": last_day if any(o in ("closed", "re-closed") for o in closing) else None,
             "inspections": len({r["inspection_date"][:10] for r in rows}),
         })
