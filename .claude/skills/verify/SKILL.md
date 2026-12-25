@@ -5,7 +5,7 @@ description: Prove that a change to the NYC health grades build or page works, e
 
 # Verify NYC health grades
 
-`tests/` checks each rule alone. Nothing there runs `python -m grades build` or loads the page, so a broken import, a renamed element or a grade that lands on the wrong card can pass all of it. This runs both.
+`tests/` checks each rule alone. Nothing there runs `python -m grades build` or loads `docs/index.html`, so a broken import, a renamed element or a grade that lands on the wrong card can pass all of it. This runs both.
 
 ## 1. Build an invented city and open the page on it (about 3 seconds)
 
@@ -13,7 +13,7 @@ description: Prove that a change to the NYC health grades build or page works, e
 node .claude/skills/verify/verify.mjs        # PYTHON=path/to/python if requests lives in a venv
 ```
 
-It copies `grades/` to a temporary folder and runs the real command there, with the network answered from `world.mjs`: thirteen invented permits, one for each matching rule and each kind of grade, plus filler. It checks who got which permit and badge, that a bad day is refused, and that the committed files were not touched. Then it opens the real `docs/index.html` on that output: cards, filters, search, and a link from another site. Last, it checks the committed `docs/grades.json` against `docs/data/places.json`, opens the page on them and follows links to a few real restaurants. `places.json` is packed by column (`docs/adr/0002`); the script unpacks it with its own code, so a mistake in the page's `unpack` shows.
+It copies `grades/` to a temporary folder and runs the real command there, with the network answered from `world.mjs`: thirteen invented permits, one for most matching rules and each kind of grade, plus filler. Name in the same ZIP, a shared permit and a chain's phone in another ZIP are covered only by `tests/test_match.py`. It checks who got which permit and badge, and that a refused build leaves the published copy alone. It never writes the committed files. Then it opens the real `docs/index.html` on that output: cards, filters, search, and a link from another site. Last, it checks the committed `docs/grades.json` against `docs/data/places.json`, opens the page on them and follows links to a few real restaurants. `places.json` is packed by column (`docs/adr/0002`); the script unpacks it with its own code, so a mistake in the page's `unpack` shows.
 
 Pass: the last line is `VERIFY PASSED`. Exit 2 means jsdom or Python's `requests` is missing; the message has the one command to install it.
 

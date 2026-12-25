@@ -59,7 +59,7 @@ Run the `verify` skill first (`node .claude/skills/verify/verify.mjs`, ~3 s, off
 
 ## Lessons from past mistakes
 
-When a review finds a mistake that could happen again, the fix PR adds a test for it. If a test can't catch it, the PR adds one line here instead. Keep this list short, and drop a line once a test covers it.
+When a review finds a mistake that could happen again, the fix PR adds a test for it. If a test can't catch it, the PR adds one line here instead. Keep this list short. Drop a line only when a test would catch the mistake anywhere it could happen again.
 
 - The same city data must give the same page. The city sends rows in any order, so pick by a rule, never "the last row" (#9).
 - A pipe hides a failure: `build | tee` passed while the build had failed. Use `pipefail` (#1).
