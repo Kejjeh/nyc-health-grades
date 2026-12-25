@@ -1,5 +1,15 @@
 // The page. Pure functions are exported and tested under node (tests/js); the rest runs in the browser.
 
+/** places.json's columns (grades/build.py `pack`) back to one object per restaurant. */
+export function unpack(columns) {
+  const names = Object.keys(columns);
+  const cols = names.map((n) => {
+    const c = columns[n];
+    return Array.isArray(c) ? c : c.at.map((i) => c.values[i]);
+  });
+  return cols[0].map((_, i) => Object.fromEntries(names.map((n, k) => [n, cols[k][i]])));
+}
+
 /** The badge text for a row: what the restaurant has posted, in words. */
 export function status(r) {
   if (r.closed_on) return { key: "closed", text: "Closed by the Health Dept", letter: "!" };
@@ -92,7 +102,7 @@ if (typeof document !== "undefined") {
       $("empty").textContent = "The grades could not be loaded. Try again in a minute.";
       return;
     }
-    state.rows = data.places.slice().sort((a, b) => titleCase(a.name).localeCompare(titleCase(b.name)));
+    state.rows = unpack(data.places).sort((a, b) => titleCase(a.name).localeCompare(titleCase(b.name)));
     const m = data.meta;
     $("updated").textContent = `Inspections as of ${fmtDate(m.generated_at.slice(0, 10))} · ${m.matched.toLocaleString()} restaurants matched`;
     const sel = $("borough");

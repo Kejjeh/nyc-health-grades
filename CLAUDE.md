@@ -12,7 +12,7 @@ refreshed weekly by GitHub Actions.** Read `HANDOFF.md` for what's next; decisio
 
 ```bash
 pip install -r requirements.txt               # requests, pytest
-python -m pytest tests -q                     # <1s, offline. Expect: 37 passed (JS tests skip without node)
+python -m pytest tests -q                     # <1s, offline. Expect: 38 passed (JS tests skip without node)
 python -m grades build                        # NETWORK, free: DOHMH + the family's Pages files -> docs/
 python -m grades build --allow-shrink         # only after checking why >20% fewer places have a grade
 python -m http.server 8790 --directory docs   # view the site; file:// does NOT work (fetch)
@@ -28,7 +28,7 @@ The cloud sandbox can't reach data.cityofnewyork.us or kejjeh.github.io: run the
 | `grades/dohmh.py` | Two grouped Socrata queries (who, each inspection) -> one record per `camis`; `label()` is the badge text |
 | `grades/sources.py` | The family's published payloads -> candidate rows with place_id; `MIN_ROWS` guards a broken source |
 | `grades/match.py` | place_id -> camis. Phone / name+building / name in ZIP copied from nyc-eats `SpineIndex.match`; plus 75 m and unique-in-borough rules. Conflicts are dropped, never guessed |
-| `grades/build.py` | Writes `docs/grades.json`, `docs/data/places.json`, `data/match_report.json`; refuses a >20% shrink |
+| `grades/build.py` | Writes `docs/grades.json`, `docs/data/places.json` (packed by column, ADR 0002; nyc-food reads it too), `data/match_report.json`; refuses a >20% shrink |
 | `grades/names.py`, `jsonio.py` | Copied from nyc-eats (copy-not-package) |
 | `docs/index.html`, `app.js`, `styles.css` | The page; pure functions tested in `tests/js` |
 | `docs/family.js` | Identical copy of the family file (nyc-deals is the original). Change it in all five repos at once |
@@ -47,7 +47,7 @@ The cloud sandbox can't reach data.cityofnewyork.us or kejjeh.github.io: run the
 
 ## Before you finish any task
 
-1. `python -m pytest tests -q` -> `37 passed` (more if you added tests).
+1. `python -m pytest tests -q` -> `38 passed` (more if you added tests).
 2. If matching or output changed: run the Refresh grades workflow and read `matched` / `matched_by` /
    `unmatched_why` in its summary against the last run.
 3. `git diff --stat` -> only files you meant to change.
