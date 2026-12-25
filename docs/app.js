@@ -47,6 +47,13 @@ if (typeof document !== "undefined") {
   const state = { rows: [], family: null, place: null, shown: STEP, f: { q: "", grade: "any", borough: "any" } };
   const readPlace = () => { state.place = globalThis.Family ? globalThis.Family.placeFromHash(location.hash) : null; };
 
+  // Searching or filtering asks for more than the linked restaurant, so it leaves the link first.
+  const leavePlace = () => {
+    if (!state.place) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    readPlace();
+  };
+
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -108,9 +115,10 @@ if (typeof document !== "undefined") {
     const sel = $("borough");
     for (const b of [...new Set(state.rows.map((r) => r.borough).filter(Boolean))].sort()) sel.append(new Option(b, b));
     const reset = () => { state.shown = STEP; render(); };
-    $("q").addEventListener("input", (e) => { state.f.q = e.target.value; reset(); });
-    $("grade").addEventListener("change", (e) => { state.f.grade = e.target.value; reset(); });
-    sel.addEventListener("change", (e) => { state.f.borough = e.target.value; reset(); });
+    const filter = (key, value) => { state.f[key] = value; leavePlace(); reset(); };
+    $("q").addEventListener("input", (e) => filter("q", e.target.value));
+    $("grade").addEventListener("change", (e) => filter("grade", e.target.value));
+    sel.addEventListener("change", (e) => filter("borough", e.target.value));
     $("filters").addEventListener("submit", (e) => e.preventDefault());
     $("more").addEventListener("click", () => { state.shown += STEP; render(); });
     readPlace();
