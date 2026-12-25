@@ -31,8 +31,8 @@ def test_n_and_z_are_never_a_letter():
 
 
 def test_a_later_visit_with_no_grade_does_not_end_a_pending_grade():
-    """Temple Court, African Pride and Ledo Pizza (December 2026): the city withdrew a C, but a later
-    compliance or administrative visit, which never carries a grade, hid that the grade was pending."""
+    """Temple Court and Ledo Pizza (December 2026): the city put a C back to pending, but a later
+    administrative visit, which carries no grade, hid that and the page showed an old A as settled."""
     kind = "Administrative Miscellaneous / Initial Inspection"
     waiting = [insp("2026-07-01", "Z", "2026-07-01", score="30"), insp("2026-09-10", score=None, kind=kind)]
     rec = dohmh.summarize(WHO, waiting)["1"]

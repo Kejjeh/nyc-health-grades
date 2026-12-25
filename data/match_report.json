@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-25T02:29:44+00:00",
- "matched": 8140,
+ "generated_at": "2026-12-22T18:00:55+00:00",
+ "matched": 8137,
  "matched_by": {
   "name in zip": 81,
-  "name within 75 m": 245,
-  "name+building": 2746,
-  "phone": 5068
+  "name within 75 m": 246,
+  "name+building": 2745,
+  "phone": 5065
  },
  "one_record_two_place_ids": {
   "41327743": {
@@ -293,9 +293,9 @@
   "ChIJ6UzR7c9ZwokRRO7pi5eXZIM",
   "ChIJG3s3FOtZwokR_4_2VL14m0Q"
  ],
- "unmatched": 1780,
+ "unmatched": 1783,
  "unmatched_why": {
-  "no inspection record with a similar name nearby": 1728,
-  "several similar names": 52
+  "no inspection record with a similar name nearby": 1729,
+  "several similar names": 54
  }
 }
