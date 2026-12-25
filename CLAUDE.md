@@ -46,12 +46,24 @@ The cloud sandbox can't reach data.cityofnewyork.us or kejjeh.github.io: run the
 - `docs/family.js` must stay byte-identical with nyc-eats, nyc-deals, nyc-food, omakase and nyc-restaurants.
 - Other repos are never written from here; this repo only reads their public Pages files.
 
+## Check your work end to end
+
+Run the `verify` skill first (`node .claude/skills/verify/verify.mjs`, ~3 s, offline): it runs the real build on an invented city and opens the real page on the result. Expect `VERIFY PASSED`. What to build, how it should look and what is worth protecting: `.claude/principles/PRODUCT.md`, `DESIGN.md`, `SECURITY.md`. They are kept out of `docs/` because GitHub Pages publishes that folder.
+
 ## Before you finish any task
 
 1. `python -m pytest tests -q` -> `40 passed` (more if you added tests).
 2. If matching or output changed: run the Refresh grades workflow and read `matched` / `matched_by` /
    `unmatched_why` in its summary against the last run.
 3. `git diff --stat` -> only files you meant to change.
+
+## Lessons from past mistakes
+
+When a review finds a mistake that could happen again, the fix PR adds a test for it. If a test can't catch it, the PR adds one line here instead. Keep this list short, and drop a line once a test covers it.
+
+- The same city data must give the same page. The city sends rows in any order, so pick by a rule, never "the last row" (#9).
+- A pipe hides a failure: `build | tee` passed while the build had failed. Use `pipefail` (#1).
+- A shared phone or building is not the same restaurant. Check name and ZIP too (#2).
 
 ## Model routing
 
