@@ -14,7 +14,7 @@ sites, keyed by Google `place_id`, at **https://kejjeh.github.io/nyc-health-grad
   - `docs/grades.json`: the family index, `{site, places: {place_id: {label, grade}}}`. Every site's
     `docs/family.js` merges it in as site key `grade`, so each card can show "Health grade A"
     (nyc-deals ADR 0003, amended 2026-12-08).
-  - `docs/data/places.json`: this site's own rows.
+  - `docs/data/places.json`: this site's own rows, packed by column (ADR 0002).
 - **Refresh:** `.github/workflows/refresh.yml`, Tuesdays, and on demand from the Actions tab.
 
 ```bash

@@ -3,7 +3,8 @@
 docs/grades.json      the family index every site's family.js merges in (site key "grade"):
                       {site: {name, url}, places: {place_id: {label, grade}}}. Kept small:
                       every page of every site loads it.
-docs/data/places.json this site's own rows, one per matched place_id.
+docs/data/places.json this site's own rows, one per matched place_id, packed by column (`pack`).
+                      nyc-food reads it too (hub/sources.py `unpack_columns`).
 """
 from __future__ import annotations
 
@@ -30,6 +31,30 @@ def write_rows(path, data: dict, rows_key: str) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text("{" + head + ",\n" + dump(rows_key) + ":" + body + "}\n", encoding="utf-8")
     os.replace(tmp, path)
+
+# What a card, a filter or nyc-food reads. How each place was matched is in the match report.
+PAGE_FIELDS = ("place_id", "name", "address", "borough", "zip", "cuisine", "grade", "grade_date", "pending",
+               "closed_on", "last_inspected", "inspection_type", "score")
+# Fields with few distinct values: stored once each, most used first, with an index per row.
+REPEATED = {"borough", "zip", "cuisine", "grade", "grade_date", "pending", "closed_on", "last_inspected",
+            "inspection_type", "score"}
+
+
+def pack(rows_: list[dict]) -> dict:
+    """Rows -> one column per field, sorted by name: `[value per row]`, or for a REPEATED field
+    `{"values": [...], "at": [index per row]}`. Like values side by side compress to about half
+    the size of a list of rows. `unpack` in docs/app.js reads it."""
+    rows_ = sorted(rows_, key=lambda r: (r["name"], r["place_id"]))
+    out = {}
+    for f in PAGE_FIELDS:
+        col = [r[f] for r in rows_]
+        if f in REPEATED:
+            values = [v for v, _ in sorted(Counter(col).items(), key=lambda vn: (-vn[1], str(vn[0])))]
+            at = {v: i for i, v in enumerate(values)}
+            col = {"values": values, "at": [at[v] for v in col]}
+        out[f] = col
+    return out
+
 
 SITE = {"name": "NYC health grades", "url": "https://kejjeh.github.io/nyc-health-grades/#place={place_id}"}
 MAX_SHRINK = 0.20
@@ -82,7 +107,10 @@ def write(found: dict[str, dict], report: dict, *, allow_shrink: bool = False, n
         "by_site": dict(sorted(Counter(s for r in rs for s in r["sites"]).items())),
     }
     write_rows(paths.GRADES, idx, "places")
-    write_rows(paths.PLACES, {"meta": meta, "places": rs}, "places")
-    write_json(paths.REPORT, {**report, "generated_at": generated_at})
+    write_rows(paths.PLACES, {"meta": meta, "places": pack(rs)}, "places")
+    # Per place: what a look at a wrong match or grade needs and no page reads.
+    matched_to = {r["place_id"]: f"{r['camis']} {r['how']} {'+'.join(r['sites'])}; {r['inspections']} inspections, "
+                                 f"last outcome {r['outcome']}" for r in rs}
+    write_json(paths.REPORT, {**report, "generated_at": generated_at, "matched_to": matched_to})
     return {**meta, "match": {k: v for k, v in report.items() if k not in ("sources_disagree", "one_record_two_place_ids")},
             "sources_disagree": len(report["sources_disagree"]), "one_record_two_place_ids": len(report["one_record_two_place_ids"])}
